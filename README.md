@@ -2,9 +2,9 @@
 
 A Claude skill that finds businesses running Facebook ads, checks their website, writes an email and a Facebook message, and sends only what you approve. It runs on your own computer, with your own Claude, Gmail and Facebook accounts.
 
-![Client Finder overview](docs/overview.png)
+[![Watch the Client Finder video](https://img.youtube.com/vi/V0tdwWVoP-g/maxresdefault.jpg)](https://youtu.be/V0tdwWVoP-g)
 
-[Watch the video](docs/client-finder.mp4)
+[Watch the video on YouTube](https://youtu.be/V0tdwWVoP-g)
 
 ## Licence
 Free to use for your own business. Please do not sell or republish it. See [LICENSE](LICENSE).
