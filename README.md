@@ -8,7 +8,7 @@ A Claude skill that finds businesses running Facebook ads, checks their website,
 
 ## Licence
 Free to use for your own business. Please do not sell or republish it. See [LICENSE](LICENSE).
-Instructions by email: [rimonbabu.com/client-finder](https://rimonbabu.com/client-finder/#get).
+Full guide: [how to use it and how it works](https://rimonbabu.com/client-finder/guide/).
 
 ## What you need
 - A paid Claude plan (Pro or higher) and Claude Code
