@@ -8,9 +8,6 @@ description: Install and run Client Finder, a local app that finds businesses ru
 The app is in the `app` folder next to this file. It runs on the user's own computer with the user's own
 Claude account and accounts. Nothing belongs to the author's accounts.
 
-Client Finder is paid software (see the LICENSE file in the repository). Before setup, tell the user that
-using it needs a licence from https://rimonbabu.com/contact/ and ask whether they have one.
-
 ## First-time setup
 1. Check, and help the user fix anything missing:
    - Python 3.10+ (`python --version`).

@@ -4,10 +4,11 @@ A Claude skill that finds businesses running Facebook ads, checks their website,
 
 ![Client Finder overview](docs/overview.png)
 
-[Watch the 1-minute video](docs/client-finder.mp4)
+[Watch the video](docs/client-finder.mp4)
 
 ## Licence
-Client Finder is paid software, not open source. To use it, [buy a licence from Rimon Babu](https://rimonbabu.com/contact/). See [LICENSE](LICENSE).
+Free to use for your own business. Please do not sell or republish it. See [LICENSE](LICENSE).
+Instructions by email: [rimonbabu.com/client-finder](https://rimonbabu.com/client-finder/#get).
 
 ## What you need
 - A paid Claude plan (Pro or higher) and Claude Code
