@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Finder</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22256%22%20height%3D%22256%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%231f6279%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M39.5%2039.5%2050%2050%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%226%22%20fill%3D%22%23ff9d55%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#48717f">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#14181f; --soft:#6b7280; --line:#e8eaee; --wash:#f7f7f8; --teal:#2b7a93; --teal-deep:#1f6279; --teal-soft:#e3f0f4;
+          --peach:#f8d5c4; --peach-soft:#fdeee7; --orange:#ff9d55; --green:#0d7a4f; --red:#b3321b; --shell:#4b7183; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  [hidden] { display:none !important; }
+  body { background:#fff; color:var(--ink); font:400 15px/1.5 "Figtree","Segoe UI",sans-serif; min-height:100vh; }
+  body.sending .panel { padding-bottom:130px; }
+  h1,h2,h3,.display { font-family:"Urbanist","Segoe UI",sans-serif; letter-spacing:-.01em; line-height:1.15; }
+
+  .app { display:grid; grid-template-columns:128px minmax(0,1fr); grid-template-rows:auto 1fr; min-height:100vh; background:linear-gradient(180deg,#48717f,#66808b); }
+  .rail { grid-row:1 / span 2; position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto; display:flex; flex-direction:column; align-items:center; gap:22px; padding:26px 0; color:#dbe7ec; }
+  .rail button { background:none; border:0; color:#dbe7ec; font:600 11px "Figtree",sans-serif; letter-spacing:.06em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; cursor:pointer; }
+  .rail button i { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
+  .rail button:hover i { background:rgba(255,255,255,.14); }
+  .rail button[aria-current="true"] { color:#fff; }
+  .rail button[aria-current="true"] i { background:#fff; color:var(--teal-deep); box-shadow:0 8px 18px rgba(10,30,40,.25); }
+  .rail svg { width:21px; height:21px; }
+
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:24px 36px 22px 34px; color:#fff; }
+  .top h1 { font-size:28px; font-weight:700; letter-spacing:-.02em; min-width:180px; }
+  .flow { display:flex; gap:34px; list-style:none; font:600 13px "Figtree",sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#b9d0da; }
+  .flow li { padding-bottom:4px; border-bottom:2px solid transparent; }
+  .flow li.on { color:#fff; border-color:#fff; }
+  .status { font-size:14px; color:#dbe7ec; display:flex; align-items:center; gap:8px; }
+  .status b { width:9px; height:9px; border-radius:50%; background:#6fe0a6; }
+  .panel { grid-column:2; background:#fff; border-radius:28px 0 0 0; padding:34px; min-width:0; }
+
+  button,.button { font:600 14.5px "Figtree","Segoe UI",sans-serif; border-radius:12px; padding:10px 18px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; transition:background-color .15s, border-color .15s, box-shadow .15s, transform .1s; }
+  button:hover:not(:disabled) { border-color:var(--teal); }
+  button:active:not(:disabled) { transform:translateY(1px); }
+  button:disabled { opacity:.45; cursor:default; }
+  :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+  .primary { background:var(--teal); border-color:var(--teal); color:#fff; box-shadow:0 8px 18px rgba(43,122,147,.28); }
+  .primary:hover:not(:disabled) { background:var(--teal-deep); border-color:var(--teal-deep); }
+
+  /* inputs */
+  label { display:block; font-size:13px; font-weight:600; color:var(--soft); margin:0 0 6px 2px; }
+  input,textarea,select { font:inherit; width:100%; color:var(--ink); background:var(--wash); border:1.5px solid transparent; border-radius:12px; padding:11px 14px; transition:background-color .15s, border-color .15s, box-shadow .15s; }
+  input:hover,textarea:hover,select:hover { border-color:#cfd8de; }
+  input:focus,textarea:focus,select:focus { outline:0; background:#fff; border-color:var(--teal); box-shadow:0 0 0 4px rgba(43,122,147,.16); }
+  textarea { resize:vertical; min-height:320px; line-height:1.6; }
+  select { appearance:none; padding-right:38px; background:var(--wash) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%232b7a93' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  /* check marks */
+  input[type="checkbox"] { appearance:none; width:24px; height:24px; flex:none; padding:0; border-radius:8px; border:2px solid #c4ced6; background:#fff; cursor:pointer; }
+  input[type="checkbox"]:checked { border-color:var(--teal); background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center; }
+  input[type="checkbox"]:focus { box-shadow:0 0 0 4px rgba(43,122,147,.18); }
+  input[type="checkbox"]:disabled { background:var(--wash); border-color:var(--line); cursor:default; }
+  /* on/off switches in Settings */
+  :is(#settings,#business) input[type="checkbox"] { width:44px; height:26px; border:0; border-radius:20px; background:#cbd3da; position:relative; }
+  :is(#settings,#business) input[type="checkbox"]::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:transform .18s; }
+  :is(#settings,#business) input[type="checkbox"]:checked { background:var(--teal); }
+  :is(#settings,#business) input[type="checkbox"]:checked::after { transform:translateX(18px); }
+
+  .banner { margin-bottom:18px; border-radius:14px; padding:12px 16px; background:#fdeae5; color:var(--red); white-space:pre-wrap; }
+
+  /* overview */
+  .cards { display:grid; grid-template-columns:2fr 1fr; gap:26px; }
+  .hero { position:relative; overflow:hidden; border-radius:22px; padding:30px 32px; background:linear-gradient(115deg,#2b7f9b 0%,#7fa6ac 48%,#f0cfc0 100%); color:#fff; min-height:300px; }
+  .hero h2 { font-size:17px; font-weight:700; }
+  .big { font:500 84px/1.05 "Urbanist",sans-serif; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .facts { display:flex; gap:26px; margin-top:6px; position:relative; z-index:1; }
+  .facts div { background:rgba(255,255,255,.2); border-radius:14px; padding:9px 16px; font-size:13px; }
+  .facts b { display:block; font:700 24px "Urbanist",sans-serif; }
+  .art { position:absolute; right:28px; top:16px; width:172px; }
+  #review { position:absolute; right:0; bottom:0; border:0; border-radius:22px 0 0 0; background:var(--teal-deep); color:#fff; padding:20px 30px; letter-spacing:.07em; text-transform:uppercase; font-size:13px; }
+  #form { position:relative; z-index:1; display:grid; grid-template-columns:1.6fr 1fr 90px; gap:10px; margin-top:20px; max-width:520px; }
+  #form label { color:#eef6f8; }
+  #form input { background:rgba(255,255,255,.94); }
+  #form .primary { grid-column:1 / -1; justify-self:start; background:var(--ink); border-color:var(--ink); box-shadow:0 10px 22px rgba(10,20,30,.25); padding:12px 26px; }
+  .peach { background:var(--peach); border-radius:22px; padding:28px; display:flex; flex-direction:column; gap:18px; }
+  .peach h2 { font-size:17px; }
+  .peach .big { font-size:72px; }
+  .peach .big small { font-size:22px; color:#8a6a5c; }
+  .meter { font-size:14px; font-weight:500; }
+  .meter b { float:right; font-variant-numeric:tabular-nums; }
+  .track { clear:both; height:9px; border-radius:6px; background:#fff; margin-top:7px; overflow:hidden; }
+  .track i { display:block; height:100%; border-radius:6px; background:var(--teal); transition:width .4s; }
+  .meter.full .track i { background:var(--orange); }
+  .auto { background:#fff; border-radius:16px; padding:14px 16px; font-size:13.5px; color:#4b5563; margin-top:auto; }
+  .auto button { background:var(--orange); border:0; color:#3a1c06; padding:7px 14px; margin:10px 0 0; display:block; }
+
+  .three { display:grid; grid-template-columns:1fr 1.15fr .85fr; gap:26px; margin-top:30px; }
+  .three h3 { font-size:17px; margin-bottom:14px; }
+  .box { background:var(--wash); border-radius:20px; padding:20px; min-height:232px; }
+  .chart { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin-top:8px; }
+  .chart div { flex:1; text-align:center; font-size:11.5px; color:var(--soft); text-transform:uppercase; }
+  .chart span { display:block; font-weight:700; color:var(--ink); font-size:13px; }
+  .chart i { display:flex; align-items:flex-end; width:8px; height:110px; margin:6px auto; background:#e6e9ec; border-radius:8px; overflow:hidden; }
+  .chart i b { width:100%; border-radius:8px; background:linear-gradient(180deg,var(--teal),#45b4d9); }
+  .person { display:flex; align-items:center; gap:14px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:11px 2px; background:none; font-weight:400; }
+  .person strong { display:block; font-size:14.5px; }
+  .person small { color:var(--soft); }
+  .person em { margin-left:auto; font-style:normal; font-weight:700; border-radius:10px; padding:6px 10px; background:var(--teal-soft); color:var(--teal-deep); }
+  .avatar { width:42px; height:42px; flex:none; border-radius:50%; display:grid; place-items:center; font:700 14px "Urbanist",sans-serif; background:var(--teal-soft); color:var(--teal-deep); }
+  .avatar.warm { background:var(--peach); color:#8a3f1c; }
+  .stats p { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid var(--line); }
+  .stats p:last-child { border:0; }
+  .stats b { font:700 22px "Urbanist",sans-serif; }
+
+  /* live view */
+  #live { margin-bottom:24px; background:#fff; border:1px solid var(--line); border-radius:20px; overflow:hidden; scroll-margin-top:12px; }
+  .live-head { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .live-head .tools { display:flex; gap:8px; }
+  #live.folded .live-head { border-bottom:0; }
+  #live.folded .live-body,#live.folded details { display:none; }
+  #now { font:700 18px "Urbanist",sans-serif; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--teal); display:inline-block; margin-right:10px; }
+  .running .dot { background:var(--orange); animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .live-body { display:grid; grid-template-columns:1.6fr 1fr; }
+  .screen { background:var(--wash); display:flex; align-items:center; justify-content:center; min-height:280px; padding:12px; }
+  .screen img { max-width:100%; max-height:420px; border-radius:12px; box-shadow:0 10px 26px rgba(12,18,32,.16); }
+  .screen p { color:var(--soft); text-align:center; max-width:280px; }
+  #steps { list-style:none; max-height:444px; overflow-y:auto; padding:10px 18px; font-size:14px; }
+  #steps li { display:flex; gap:12px; padding:5px 0; overflow-wrap:anywhere; }
+  #steps time { color:var(--soft); font-variant-numeric:tabular-nums; flex:none; white-space:nowrap; }
+  #results { padding:10px 18px 14px; border-top:1px solid var(--line); list-style:none; }
+  .SENT,.PRACTICE { color:var(--green); } .FAILED,.UNCONFIRMED { color:var(--red); } .SKIPPED { color:var(--soft); }
+  details { padding:10px 18px 14px; border-top:1px solid var(--line); }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; max-height:360px; overflow-y:auto; margin-top:8px; }
+  summary { cursor:pointer; font-weight:600; }
+
+  /* customers */
+  nav { display:inline-flex; gap:4px; margin-bottom:18px; flex-wrap:wrap; background:var(--wash); border-radius:16px; padding:5px; }
+  nav button { background:transparent; border-color:transparent; color:var(--soft); }
+  nav button[aria-pressed="true"] { background:#fff; color:var(--ink); box-shadow:0 4px 12px rgba(20,24,31,.08); }
+  .board { display:grid; grid-template-columns:380px minmax(0,1fr); gap:22px; align-items:start; }
+  .list { background:var(--wash); border-radius:20px; padding:10px; position:sticky; top:14px; }
+  .list .all { display:flex; flex-wrap:wrap; gap:6px; padding:4px 4px 10px; }
+  .list .all button { padding:7px 12px; font-size:13.5px; }
+  .list .all button small { color:var(--soft); font-weight:400; margin-left:5px; }
+  .rows { max-height:calc(100vh - 250px); min-height:300px; overflow-y:auto; }
+  .item { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; margin-bottom:6px; background:#fff; border:1.5px solid transparent; }
+  .item:hover { border-color:#cfd8de; }
+  .item.current { border-color:var(--teal); box-shadow:0 8px 20px rgba(43,122,147,.14); }
+  .item button { border:0; border-radius:8px; background:none; padding:0; text-align:left; flex:1; font-weight:400; min-width:0; overflow-wrap:anywhere; }
+  .item strong { display:block; font-size:15px; }
+  .item small { color:var(--soft); display:block; }
+  .item .badge { display:inline-block; font-size:12px; font-weight:600; border-radius:20px; padding:2px 10px; margin-top:5px; background:var(--wash); color:var(--soft); }
+  .item .badge.email { background:var(--teal-soft); color:var(--teal-deep); }
+  .item .badge.facebook { background:var(--peach-soft); color:#9a4419; }
+  .detail { border:1px solid var(--line); border-radius:20px; padding:26px 28px; min-height:300px; overflow-wrap:anywhere; }
+  .detail h2 { font-size:27px; font-weight:700; }
+  .meta { color:var(--soft); margin-top:4px; }
+  .links { display:flex; gap:14px; margin-top:6px; flex-wrap:wrap; }
+  .links a { color:var(--teal); font-weight:600; }
+  .detail h3 { font-size:15px; margin:20px 0 8px; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; }
+  .tags span { background:var(--peach-soft); color:#7a3915; border-radius:20px; padding:5px 12px; font-size:13.5px; }
+  .going { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border-radius:16px; padding:12px 12px 12px 18px; margin-top:18px; background:var(--wash); font-weight:600; }
+  .going.on { background:var(--teal-soft); }
+  .switch { display:flex; gap:8px; margin:18px 0 4px; flex-wrap:wrap; }
+  .switch button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .field label { margin-top:12px; }
+  .actions { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .empty { padding:40px 20px; text-align:center; color:var(--soft); }
+
+  .sendbar { --red:#ff9d85; position:fixed; left:50%; transform:translateX(-50%); bottom:16px; width:min(1120px,94vw); background:var(--ink); color:#fff; border-radius:20px; box-shadow:0 18px 40px rgba(10,20,30,.35); padding:14px 20px; z-index:3; }
+  .sendbar .wrap { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .sendbar .display { font-size:19px; font-weight:700; }
+  .sendbar small { color:#b8c0cc; display:block; }
+
+  dialog { border:0; border-radius:24px; padding:26px; width:min(500px,92vw); margin:auto; color:var(--ink); box-shadow:0 30px 70px rgba(10,20,30,.4); }
+  dialog::backdrop { background:rgba(30,50,62,.62); }
+  dialog ul { margin:12px 0; list-style:none; max-height:260px; overflow-y:auto; }
+  dialog li { padding:7px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .warn { background:#fff4d6; border-radius:12px; padding:10px 14px; font-size:14px; }
+  :is(#settings,#business) { width:min(660px,94vw); max-height:92vh; padding:0; }
+  :is(#settings,#business) .inner { padding:24px 26px 18px; }
+  :is(#settings,#business) section { background:#fff; border:1px solid var(--line); border-radius:18px; padding:6px 18px 18px; margin-top:16px; }
+  :is(#settings,#business) h3 { font-size:17px; margin-top:14px; }
+  :is(#settings,#business) label { margin:0 0 6px 2px; }
+  :is(#settings,#business) .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
+  :is(#settings,#business) .check { display:flex; gap:12px; align-items:center; color:var(--ink); font-size:15px; font-weight:500; margin-top:12px; }
+  :is(#settings,#business) .foot { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:14px 26px; margin:0; justify-content:flex-end; }
+  :is(#settings,#business) .foot #suggest { margin-right:auto; }
+  #business .one { margin-top:12px; } #business textarea { min-height:0; }
+  .hint { color:var(--soft); font-size:13.5px; margin-top:5px; }
+  #advice { margin-top:14px; list-style:none; }
+  #advice li { margin-top:6px; }
+  #toast { position:fixed; left:50%; top:18px; transform:translateX(-50%); z-index:5; width:max-content; max-width:92vw; background:var(--ink); color:#fff; border-radius:14px; padding:12px 20px; box-shadow:0 14px 34px rgba(12,18,32,.35); border-left:5px solid #6fe0a6; }
+  #toast.bad { border-left-color:#ff7a5c; }
+
+  @media (max-width:1060px) { .art { display:none; } .cards,.three { grid-template-columns:1fr; } }
+  @media (max-width:860px) {
+    .app { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr; }
+    .rail { grid-row:auto; position:static; height:auto; flex-direction:row; justify-content:space-around; padding:14px 4px 0; gap:6px; }
+    .mark { display:none; }
+    .panel { grid-column:1; padding:18px 14px; border-radius:22px 22px 0 0; }
+    .top { padding:16px 18px; }
+    .top h1 { font-size:23px; }
+    .flow { gap:18px; }
+    .live-body,.board,:is(#settings,#business) .row,#form { grid-template-columns:1fr; }
+    .list { position:static; } .rows { max-height:360px; }
+    #review { position:static; margin-top:18px; border-radius:12px; }
+    .facts { flex-wrap:wrap; gap:10px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::after { animation:none !important; transition:none !important; } }
+  /* header bar: logo left, steps in the middle, date right */
+  .top { grid-column:1 / -1; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; height:84px; padding:0 34px 0 26px; }
+  .mark { display:flex; align-items:center; gap:13px; white-space:nowrap; font:700 23px/1 "Urbanist",sans-serif; letter-spacing:-.02em; color:#fff; }
+  .mark svg { width:46px; height:46px; flex:none; filter:drop-shadow(0 6px 10px rgba(8,30,40,.3)); }
+  .mark rect { fill:#fff; }
+  .mark circle:first-of-type,.mark path { stroke:var(--teal-deep); }
+  .top .status { justify-self:end; }
+  .rail { grid-row:2; padding-top:30px; }
+  .panel { grid-row:2; }
+  #title { font-size:28px; font-weight:700; letter-spacing:-.02em; margin-bottom:22px; }
+
+  /* slim scrollbars; in Settings only the middle scrolls, inside the rounded box */
+  * { scrollbar-width:thin; scrollbar-color:#c3ced6 transparent; }
+  :is(#settings,#business)[open] { display:flex; flex-direction:column; overflow:hidden; }
+  :is(#settings,#business) .inner { overflow-y:auto; min-height:0; }
+  :is(#settings,#business) .foot { position:static; flex:none; }
+
+  @media (max-width:860px) {
+    .app { grid-template-rows:auto auto 1fr; }
+    .top { display:flex; flex-wrap:wrap; height:auto; padding:16px 18px 4px; gap:12px; }
+    .rail { grid-row:2; padding-top:12px; }
+    .panel { grid-row:3; }
+  }
+
+  /* logo and menu share one side column, so their edges line up */
+  @media (min-width:861px) {
+    .app { grid-template-columns:232px minmax(0,1fr); }
+    .top { grid-template-columns:232px 1fr auto 1fr; padding:0 34px 0 0; }
+    .top .mark { grid-column:1; align-self:stretch; margin:0 18px; padding:0 6px; border-bottom:1px solid rgba(255,255,255,.22); }
+    .top .flow { grid-column:3; }
+    .top .status { grid-column:4; }
+    .rail { align-items:stretch; gap:6px; padding:18px 18px; }
+    .rail button { flex-direction:row; gap:12px; padding:8px 10px; border-radius:16px; font-size:13px; }
+    .rail button i { width:38px; height:38px; border-radius:12px; }
+    .rail button:hover { background:rgba(255,255,255,.1); }
+    .rail button:hover i { background:none; }
+    .rail button[aria-current="true"] { background:#fff; color:var(--teal-deep); box-shadow:0 10px 22px rgba(10,30,40,.22); }
+    .rail button[aria-current="true"] i { background:var(--teal-soft); box-shadow:none; }
+  }
+
+  .chat { margin-top:auto; display:flex; flex-direction:column; gap:8px; background:rgba(255,255,255,.12); border-radius:18px; padding:14px; }
+  .chat p { font:700 14px "Urbanist",sans-serif; color:#fff; }
+  .chat a { color:var(--ink); background:#fff; border-radius:11px; padding:9px 12px; text-decoration:none; font-weight:600; font-size:14px; }
+  .chat a:hover { background:var(--peach-soft); }
+  .chip { border:1px solid var(--line); border-radius:12px; padding:9px 16px; color:var(--teal-deep); font-weight:600; font-size:14px; text-decoration:none; }
+  .chip:hover { border-color:var(--teal); }
+  @media (min-width:861px) { .rail { height:calc(100vh - 84px); } }
+  @media (max-width:860px) { .chat { display:none; } }
+
+  /* header and menu stay put; only the white area scrolls */
+  body { height:100vh; height:100dvh; min-height:0; overflow:hidden; background:var(--shell); }
+  .app { height:100%; min-height:0; }
+  .panel { overflow-y:auto; min-height:0; overscroll-behavior:contain; }
+  .cards,.three { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+  .three { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr); }
+  @media (min-width:861px) {
+    .app { grid-template-rows:84px minmax(0,1fr); }
+    .rail { position:static; height:auto; min-height:0; align-self:stretch; }
+    .list { top:0; }
+  }
+  @media (max-width:1060px) { .cards,.three { grid-template-columns:minmax(0,1fr); } }
+
+  /* phone and tablet: small header on top, menu as a tab bar at the bottom */
+  @media (max-width:860px) {
+    .app { display:flex; flex-direction:column; }
+    .top { flex:none; display:flex; flex-wrap:nowrap; justify-content:space-between; height:auto; padding:12px 14px 58px; }
+    .mark { font-size:19px; gap:10px; }
+    .mark svg { width:38px; height:38px; }
+    .flow { display:none; }
+    .status { font-size:13px; white-space:nowrap; }
+    .panel { flex:1; padding:18px 12px 100px; border-radius:22px 22px 0 0; }
+    body.sending .panel { padding-bottom:270px; }
+    #title { font-size:23px; margin-bottom:16px; }
+    .rail { position:fixed; top:auto; align-self:auto; left:0; right:0; bottom:0; z-index:4; height:auto; overflow:visible; display:grid; grid-template-columns:repeat(5,1fr); gap:0; padding:7px 6px calc(7px + env(safe-area-inset-bottom)); background:var(--ink); }
+    .rail button { font-size:10.5px; gap:3px; color:#aeb8c6; }
+    .rail button i { width:46px; height:30px; border-radius:16px; }
+    .rail button[aria-current="true"] { color:#fff; }
+    .rail button[aria-current="true"] i { background:#fff; box-shadow:none; }
+    .chat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; position:fixed; left:14px; right:14px; top:62px; margin:0; padding:0; background:none; }
+    .chat p { display:none; }
+    .chat a { text-align:center; padding:7px 4px; font-size:13px; background:rgba(255,255,255,.16); color:#fff; }
+    .chat a:hover { background:rgba(255,255,255,.28); }
+    nav { display:flex; flex-wrap:nowrap; overflow-x:auto; max-width:100%; }
+    nav button { flex:1; white-space:nowrap; padding:9px 10px; }
+    .hero { padding:22px 18px; min-height:0; }
+    .peach { padding:22px 18px; }
+    .big { font-size:64px; }
+    #form .primary,#review { justify-self:stretch; width:100%; }
+    .detail { padding:18px 14px; }
+    .detail h2 { font-size:22px; }
+    .going button { width:100%; }
+    .live-head { flex-wrap:wrap; }
+    .sendbar { bottom:74px; width:calc(100vw - 20px); padding:12px 14px; border-radius:16px; }
+    .sendbar .display { font-size:16px; }
+    .sendbar .actions { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .sendbar .primary { grid-column:1 / -1; }
+    .sendbar button { padding:9px 10px; font-size:13.5px; }
+    input,textarea,select { font-size:16px; }  /* stops phones zooming in on tap */
+  }
+</style>
+</head>
+<body data-view="overview">
+<div class="app">
+  <header class="top">
+    <div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f6279"/><circle cx="28" cy="28" r="15" fill="none" stroke="#fff" stroke-width="6"/><path d="M39.5 39.5 50 50" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="28" r="6" fill="#ff9d55"/></svg><span>Client Finder</span></div>
+      <ul class="flow"><li id="s1">1. Find</li><li id="s2">2. Review</li><li id="s3">3. Send</li></ul>
+      <span class="status"><b></b><span id="date"></span></span>
+  </header>
+  <aside class="rail" aria-label="Main menu">
+    <button type="button" data-view="overview"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i>Overview</button>
+    <button type="button" data-view="customers"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6.5M18 15c2 .8 3 2.500 3 5"/></svg></i>Customers</button>
+    <button type="button" data-view="sent"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></i>Sent</button>
+    <button type="button" id="openBusiness"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></i>My business</button>
+    <button type="button" id="openSettings"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></i>Settings</button>
+    <div class="chat">
+      <p>Continue the chat</p>
+      <a id="openGmail" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Gmail</a>
+      <a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a href="https://www.facebook.com/messages/" target="_blank" rel="noopener noreferrer">Messenger</a>
+    </div>
+  </aside>
+<main class="panel">
+  <h1 id="title">Overview</h1>
+  <div class="banner" id="error" hidden></div>
+
+  <section id="live" hidden aria-label="Live view">
+    <div class="live-head">
+      <div><span class="dot"></span><span id="now" aria-live="polite"></span></div>
+      <div class="tools"><button type="button" id="fold"></button><button id="stop">Stop</button></div>
+    </div>
+    <div class="live-body">
+      <div class="screen"><img id="shot" alt="What Chrome is showing now" hidden><p id="noshot">The live screen appears here when Chrome opens a page.</p></div>
+      <ol id="steps"></ol>
+    </div>
+    <ul id="results" hidden></ul>
+    <details id="report" hidden><summary>Full summary from Claude</summary><pre id="summary"></pre></details>
+  </section>
+
+  <div id="overview">
+    <div class="cards">
+      <section class="hero">
+        <h2>Ready to send</h2>
+        <div class="big" id="n-ready">0</div>
+        <svg class="art" viewBox="0 0 250 180" fill="none" stroke="#14303b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 150c40-4 44-62 92-66s44 36 76 20" stroke="#fff" stroke-dasharray="3 9"/>
+          <path d="M240 20 150 62l34 14 8 38z" fill="#fff"/><path d="M240 20 184 76" />
+          <rect x="36" y="96" width="104" height="70" rx="10" fill="#fdeee7"/><path d="m38 101 50 36 50-36"/>
+          <circle cx="58" cy="46" r="20" fill="#ff9d55"/><path d="m49 46 7 7 12-14" stroke="#fff" stroke-width="4"/>
+        </svg>
+        <form id="form">
+          <div><label for="trade">Kind of business</label><input id="trade" value="handyman" required></div>
+          <div><label for="area">Area</label><input id="area" value="US" required></div>
+          <div><label for="count">How many</label><input id="count" type="number" min="1" max="10" value="5"></div>
+          <button class="primary" id="go">Find new customers</button>
+        </form>
+        <button type="button" id="review">Review and send &rsaquo;</button>
+      </section>
+      <section class="peach">
+        <h2>Sent today</h2>
+        <div class="big" id="n-today">0</div>
+        <div class="meter" id="m-email"><span></span><div class="track"><i></i></div></div>
+        <div class="meter" id="m-facebook"><span></span><div class="track"><i></i></div></div>
+        <div class="auto" id="auto"></div>
+      </section>
+    </div>
+    <div class="three">
+      <section><h3>Last 7 days</h3><div class="box"><div class="chart" id="chart"></div></div></section>
+      <section><h3>Contact these first</h3><div id="best"></div></section>
+      <section><h3>Your pipeline</h3><div class="box stats">
+        <p>Contacted <b id="n-sent">0</b></p><p>Follow up now <b id="n-follow">0</b></p><p>Waiting for send time <b id="n-wait">0</b></p><p>Set aside <b id="n-aside">0</b></p>
+      </div></section>
+    </div>
+  </div>
+
+  <div id="customers" hidden>
+  <nav aria-label="Lists">
+    <button data-tab="ready">Not sent yet</button><button data-tab="sent">Sent</button><button data-tab="aside">Set aside</button>
+  </nav>
+  <div class="board">
+    <div class="list">
+      <div class="all" id="allrow"><button type="button" id="tickEmail">Tick emails</button><button type="button" id="tickFb">Tick Facebook</button><button type="button" id="untick">Untick all</button></div>
+      <div class="rows" id="rows"></div>
+    </div>
+    <article class="detail" id="detail"></article>
+  </div>
+  </div>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<div class="sendbar" id="bar"><div class="wrap">
+  <div><span class="display" id="picked"></span><small id="left"></small></div>
+  <div class="actions" style="margin:0">
+    <button id="practice" title="Does everything except press Send">Practice (sends nothing)</button>
+    <button id="later">Send later</button>
+    <button class="primary" id="send">Send now</button>
+  </div>
+</div></div>
+
+<dialog id="settings" aria-label="Settings">
+  <div class="inner">
+  <h2 style="font-size:22px">Settings</h2>
+  <p class="hint">Times are your PC's clock. Timed runs work only while this PC is on, awake and Client Finder is running.</p>
+
+  <section><h3>Writing time</h3>
+  <label class="check"><input type="checkbox" id="find_on">Find customers and write messages by itself every day</label>
+  <div class="row"><div><label for="find_time">Start at</label><input type="time" id="find_time"><p class="hint" id="find_ny"></p></div>
+    <div><label for="s_count">How many (1 to 10)</label><input type="number" id="s_count" min="1" max="10"></div></div>
+  <div class="row"><div><label for="s_trade">Kind of business</label><input id="s_trade"></div><div><label for="s_area">Area</label><input id="s_area"></div></div>
+
+  </section>
+  <section><h3>Sending time</h3>
+  <label class="check"><input type="checkbox" id="send_on">Send by itself every day</label>
+  <div class="row"><div><label for="send_time">Send at</label><input type="time" id="send_time"><p class="hint" id="send_ny"></p></div>
+    <div><label for="send_what">What to send</label><select id="send_what"><option value="ticked">Only the ones I chose</option><option value="all">All ready ones, without me reading them</option></select></div></div>
+  <label class="check" id="fbrow"><input type="checkbox" id="facebook_too">Also send Facebook messages without me reading them</label>
+  <label class="check"><input type="checkbox" id="weekdays">Monday to Friday only</label>
+
+  </section>
+  <section><h3>Delay and limits</h3>
+  <div class="row"><div><label for="gap_low">Shortest wait between two (minutes)</label><input type="number" id="gap_low" min="0" max="240"></div>
+    <div><label for="gap_high">Longest wait (minutes)</label><input type="number" id="gap_high" min="0" max="240"></div></div>
+  <div class="row"><div><label for="batch_limit">Most at one time</label><input type="number" id="batch_limit" min="1" max="100"></div>
+    <div><label for="daily_email_limit">Emails per day</label><input type="number" id="daily_email_limit" min="0" max="500"></div></div>
+  <div class="row"><div><label for="daily_facebook_limit">Facebook messages per day</label><input type="number" id="daily_facebook_limit" min="0" max="500"></div></div>
+  <p class="hint">Suggested to stay out of spam: wait 3 to 7 minutes, 5 at one time, 10 emails and 5 Facebook messages a day. You can set other numbers.</p>
+  </section>
+  <ul id="advice"></ul>
+  </div>
+  <div class="actions foot">
+    <button type="button" id="suggest">Use suggested numbers</button><button type="button" id="cancelSettings">Cancel</button><button type="button" class="primary" id="saveSettings">Save</button>
+  </div>
+</dialog>
+
+<dialog id="business" aria-label="My business">
+  <div class="inner">
+  <h2 style="font-size:22px">My business</h2>
+  <p class="hint">Your details and your wording. Saving writes the unsent messages again. Sent ones stay as they were.</p>
+  <section><h3>About you</h3>
+<div class="row"><div><label for="b_sender_name">Your name</label><input id="b_sender_name" data-key="sender_name"></div><div><label for="b_role">What you are, e.g. a web developer</label><input id="b_role" data-key="role"></div></div>
+<div class="row"><div><label for="b_email">Gmail you send from</label><input id="b_email" data-key="email"></div><div><label for="b_site">Your website</label><input id="b_site" data-key="site"></div></div>
+<div class="row"><div><label for="b_postal_address">Postal address (required by US law)</label><input id="b_postal_address" data-key="postal_address"></div><div><label for="b_booking">Booking link (optional)</label><input id="b_booking" data-key="booking"></div></div>
+<div class="one"><label for="b_intro">One or two sentences about what you do for them</label><textarea id="b_intro" data-key="intro" rows="3" placeholder="I'm a ..., and this work will help you ..."></textarea></div>
+  </section>
+  <section><h3>When they have a website</h3>
+  <p class="hint">Leave a box empty to keep the standard wording. You can use {first} {name} {trade} {area} {intro} {count} {problems} {first_problem}. Your signature and the opt-out line are added for you.</p>
+<div class="one"><label for="b_subject">Email subject</label><textarea id="b_subject" data-key="subject" rows="1" placeholder="{name}: {count} on your website that may be losing ad leads"></textarea></div>
+<div class="one"><label for="b_mail">Email</label><textarea id="b_mail" data-key="tpl_email" rows="8" placeholder="Hi {first},&#10;&#10;I saw your Facebook ad for {trade}, then looked at your website. {count} stood out:&#10;&#10;{problems}&#10;&#10;{intro}&#10;&#10;Would a short call help?"></textarea></div>
+<div class="one"><label for="b_facebook">Facebook message</label><textarea id="b_facebook" data-key="facebook" rows="3" placeholder="Hi! I saw your ad and checked your website. One thing stood out: {first_problem}. {intro} Would a short call help?"></textarea></div>
+  </section>
+  <section><h3>When they have no website</h3>
+<div class="one"><label for="b_subject_nosite">Email subject</label><textarea id="b_subject_nosite" data-key="subject_nosite" rows="1" placeholder="{name}: your ads could bring more quote requests"></textarea></div>
+<div class="one"><label for="b_email_nosite">Email</label><textarea id="b_email_nosite" data-key="email_nosite" rows="8" placeholder="Hi {first},&#10;&#10;I saw your Facebook ad for {trade} in {area}, but I could not find a website for you.&#10;&#10;{intro}&#10;&#10;Would a short call help?"></textarea></div>
+<div class="one"><label for="b_facebook_nosite">Facebook message</label><textarea id="b_facebook_nosite" data-key="facebook_nosite" rows="3" placeholder="Hi! I saw your ad for {trade}, but I could not find a website for you. {intro} Would a short call help?"></textarea></div>
+  </section>
+  </div>
+  <div class="actions foot"><button type="button" id="cancelBusiness">Cancel</button><button type="button" class="primary" id="saveBusiness">Save</button></div>
+</dialog>
+
+<dialog id="confirm">
+  <h2 style="font-size:22px">Send these now?</h2>
+  <ul id="who"></ul>
+  <p class="meta" id="timing"></p>
+  <p class="warn" id="fbwarn" hidden>Facebook does not allow automated messages. Sending them can get your account restricted.</p>
+  <div class="actions" style="justify-content:flex-end"><button id="no">Cancel</button><button class="primary" id="yes">Yes, send</button></div>
+</dialog>
+
+<script>
+// Opened as a file: go to the running app instead.
+if (location.protocol === "file:") location.replace("http://127.0.0.1:8765");
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+let toastTimer;
+function toast(text, bad) {
+  const t = $("toast"), dialog = document.querySelector("dialog[open]");
+  (dialog || document.body).append(t);  // an open dialog covers everything outside it
+  t.textContent = text; t.className = bad ? "bad" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 6000);
+}
+const day = d => d === state.today ? "today" : new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+// "emailed 2027-01-01 from x" reads as "Emailed today"
+const said = status => { const m = status.match(/^(emailed|messaged) (\d{4}-\d\d-\d\d)/); return m ? (m[1] === "emailed" ? "Emailed " : "Messaged on Facebook ") + day(m[2]) : status.charAt(0).toUpperCase() + status.slice(1); };
+const post = async (path, data) => {
+  const res = await fetch(path, { method: "POST", headers: { "X-Token": TOKEN }, body: JSON.stringify(data || {}) });
+  if (!res.ok) toast((await res.json()).error || "That did not work.", true);
+  return res.ok;
+};
+
+let state = null, unfolded = false, tab = "ready", current = "", shownKey = "", shotN = 0;
+const picked = new Set(), edits = {};
+
+const group = l => l.status.startsWith("draft") ? "ready" : /^(emailed|messaged)/.test(l.status) ? "sent" : "aside";
+const draftOf = l => edits[l.name] || (edits[l.name] = { channel: l.email ? "email" : l.page ? "facebook" : "call", subject: l.subject, body: l.body, message: l.message });
+const site = l => l.website === "NONE" ? "No website" : l.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+const byName = n => state.leads.find(l => l.name === n);
+const nothing = l => l.website !== "NONE" && !l.problems.length;  // no real finding to write about
+const sendable = l => group(l) === "ready" && (l.email || l.page) && !nothing(l);
+const order = l => !sendable(l) ? 2 : draftOf(l).channel === "email" ? 0 : 1;
+const going = (l, d) => "by " + (d.channel === "email" ? "email to " + l.email : "Facebook message");
+
+function field(label, value, onInput, area) {
+  const wrap = el("div", "", "field"), id = "f-" + label.replace(/\W/g, "");
+  const l = el("label", label); l.htmlFor = id;
+  const i = el(area ? "textarea" : "input"); i.id = id; i.value = value; i.oninput = () => onInput(i.value);
+  wrap.append(l, i);
+  return wrap;
+}
+
+function link(text, href) {
+  const a = el("a", text);
+  if (/^https?:\/\//.test(href) || !href.includes(":")) a.href = href.startsWith("http") ? href : "https://" + href;
+  a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+
+function action(text, fn) { const bar = el("div", "", "actions"), b = el("button", text); b.type = "button"; b.onclick = fn; bar.append(b); return bar; }
+
+const gmail = search => "https://mail.google.com/mail/?authuser=" + encodeURIComponent(state.me) + (search ? "#search/" + encodeURIComponent(search) : "");
+function chatLinks(l) {
+  const bar = el("div", "", "actions"), digits = (l.phone || "").replace(/\D/g, "");
+  const add = (text, href) => { const a = link(text, href); a.className = "chip"; bar.append(a); };
+  if (l.email) add("Their emails in Gmail", gmail("from:" + l.email + " OR to:" + l.email));
+  if (digits.length === 10 || (digits.length === 11 && digits[0] === "1")) add("WhatsApp " + l.phone, "https://wa.me/" + (digits.length === 10 ? "1" : "") + digits);
+  if (l.page) add("Their Facebook page", l.page);
+  return bar;
+}
+
+function detail() {
+  const box = $("detail"), l = current && byName(current);
+  box.replaceChildren();
+  if (!l) return box.append(el("p", tab === "ready" ? "Nothing waiting. Press Find customers to get new ones." : "Nothing here yet.", "empty"));
+  box.append(el("h2", l.name), el("p", [l.area, l.email, l.phone].filter(Boolean).join("   "), "meta"));
+  const links = el("div", "", "links");
+  links.append(l.website === "NONE" ? el("span", "No website found") : link("Open website", l.website));
+  if (l.page) links.append(link("Open Facebook page", l.page));
+  box.append(links);
+  if (l.problems.length) {
+    box.append(el("h3", "What they need"));
+    const tags = el("div", "", "tags");
+    l.problems.forEach(p => tags.append(el("span", p)));
+    box.append(tags);
+  }
+  if (group(l) !== "ready") {
+    box.append(el("h3", "Status"), el("p", said(l.status) + (l.follow_up ? ". Follow up " + (l.follow_up === state.today ? "" : "on ") + day(l.follow_up) : "")));
+    if (group(l) === "sent") box.append(chatLinks(l));
+    if (group(l) === "aside") box.append(action("Move back to Ready", async () => { await post("/api/status", { name: l.name, status: "draft" }); load(); }));
+    return;
+  }
+  const d = draftOf(l), sw = el("div", "", "switch");
+  const on = picked.has(l.name) && sendable(l);
+  const note = el("div", "", "going" + (on ? " on" : ""));
+  note.append(el("span", nothing(l) ? "Nothing to send: no problem was found on their website."
+    : on ? "Ticked: this one goes " + going(l, d) : "Not ticked, so it will not be sent."));
+  if (sendable(l)) {
+    const t = el("button", on ? "Untick" : "Tick to send " + (d.channel === "email" ? "by email" : "on Facebook"), on ? "" : "primary");
+    t.type = "button"; t.onclick = () => { on ? picked.delete(l.name) : picked.add(l.name); render(); };
+    note.append(t);
+  }
+  box.append(note);
+  [["email", "Email", "No email", l.email], ["facebook", "Facebook message", "No Facebook page", l.page]].forEach(([key, yes, no, ok]) => {
+    const b = el("button", ok ? yes : no); b.type = "button"; b.disabled = !ok;
+    b.setAttribute("aria-pressed", d.channel === key);
+    b.onclick = () => { d.channel = key; render(); };
+    sw.append(b);
+  });
+  box.append(sw);
+  if (d.channel === "email") box.append(field("Subject", d.subject, v => d.subject = v), field("Email text (you can edit it)", d.body, v => d.body = v, true));
+  else if (d.channel === "facebook") box.append(field("Facebook message (you can edit it)", d.message, v => d.message = v, true));
+  else box.append(el("p", "No email or Facebook page. Call " + (l.phone || "them") + " yourself."));
+  box.append(action("Set aside", async () => { picked.delete(l.name); await post("/api/status", { name: l.name, status: "skip" }); current = ""; load(); }));
+}
+
+function render() {
+  const list = state.leads.filter(l => group(l) === tab);
+  if (tab === "ready") list.sort((a, b) => order(a) - order(b));
+  if (!list.some(l => l.name === current)) current = list.length ? list[0].name : "";
+  document.querySelectorAll("nav button").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.tab === tab);
+    b.textContent = { ready: "Not sent yet", sent: "Sent", aside: "Set aside" }[b.dataset.tab] + " (" + state.leads.filter(l => group(l) === b.dataset.tab).length + ")";
+  });
+  $("allrow").hidden = tab !== "ready" || !list.length;
+  const top = $("rows").scrollTop;
+  $("rows").replaceChildren(...list.map(l => {
+    const row = el("div", "", "item" + (l.name === current ? " current" : ""));
+    if (tab === "ready") {
+      const c = el("input"); c.type = "checkbox"; c.checked = picked.has(l.name); c.setAttribute("aria-label", "Select " + l.name);
+      c.disabled = !sendable(l);
+      c.onchange = () => { c.checked ? picked.add(l.name) : picked.delete(l.name); current = l.name; render(); };
+      row.append(c);
+    }
+    row.append(avatar(l.name));
+    const b = el("button"); b.type = "button";
+    const due = l.follow_up && l.follow_up <= state.today;
+    const how = tab === "ready" ? { call: "Phone only", email: "Email", facebook: "Facebook" }[draftOf(l).channel] : due && tab === "sent" ? "Follow up now" : said(l.status);
+    const count = l.problems.length ? l.problems.length + (l.problems.length === 1 ? " thing to fix" : " things to fix") : "";
+    b.append(el("strong", l.name), el("small", site(l)));
+    if (tab === "ready" && state.queued.includes(l.name)) b.append(el("small", "Waiting for " + state.schedule.send_time));
+    if (tab !== "ready") b.append(el("small", how));
+    else if (nothing(l)) b.append(el("small", "No problem found, so nothing to send"));
+    else b.append(el("span", how, "badge " + draftOf(l).channel), el("small", count));
+    b.onclick = () => { current = l.name; render(); if (matchMedia("(max-width:860px)").matches) $("detail").scrollIntoView({ behavior: "smooth" }); };
+    row.append(b);
+    return row;
+  }));
+  if (!list.length) $("rows").append(el("p", "Empty", "empty"));
+  $("rows").scrollTop = top;
+  detail();
+  bar();
+}
+
+const pickable = channel => state.leads.filter(l => sendable(l) && draftOf(l).channel === channel)
+  .slice(0, Math.max(0, Math.min(state.rules.batch_limit, state.left[channel])));
+
+function selection() {
+  return [...picked].map(byName).filter(l => l && sendable(l)).map(l => {
+    const d = draftOf(l);
+    return { name: l.name, channel: d.channel, to: d.channel === "email" ? l.email : l.page, subject: d.subject, body: d.channel === "email" ? d.body : d.message };
+  });
+}
+
+const waiting_text = () => state.queued.length + " waiting to be sent at " + state.schedule.send_time;
+
+function bar() {
+  const sel = selection(), emails = sel.filter(s => s.channel === "email").length, busy = state.run.running;
+  $("bar").hidden = view !== "customers" || tab !== "ready" || !(sel.length || state.queued.length);
+  document.body.classList.toggle("sending", !$("bar").hidden);
+  [["tickEmail", "email", "Tick emails"], ["tickFb", "facebook", "Tick Facebook"]].forEach(([id, ch, words]) => {
+    const n = pickable(ch).length, b = $(id);
+    b.replaceChildren(words, el("small", state.left[ch] ? String(n) : "full today"));
+    b.disabled = !n;
+  });
+  $("untick").hidden = !sel.length;
+  ["email", "facebook"].forEach(ch => {
+    const limit = state.rules["daily_" + ch + "_limit"], used = Math.max(0, limit - state.left[ch]), m = $("m-" + ch);
+    m.firstElementChild.replaceChildren((ch === "email" ? "Emails today " : "Facebook today "), el("b", used + " of " + limit));
+    m.querySelector("i").style.width = (limit ? 100 * used / limit : 100) + "%";
+    m.classList.toggle("full", !state.left[ch]);
+  });
+  $("picked").textContent = sel.length ? sel.length + " selected: " + emails + " email, " + (sel.length - emails) + " Facebook" : waiting_text();
+  $("left").textContent = "Today you can still send " + state.left.email + " emails and " + state.left.facebook + " Facebook messages. Up to " + state.rules.batch_limit + " at one time.";
+  const batch = state.rules.batch_limit, fb = sel.length - emails;
+  const over = sel.length > batch ? "Pick at most " + batch + " at one time."
+    : emails > state.left.email || fb > state.left.facebook ? "That is over today's limit, so it cannot go now." : "";
+  if (over) $("left").textContent = over + " Untick some.";
+  $("left").style.color = over ? "var(--red)" : "";
+  $("send").disabled = !!over || busy || !sel.length;
+  $("practice").disabled = busy || !sel.length;
+  $("send").textContent = sel.length ? "Send " + sel.length + " now" : "Send now";
+  const s = state.schedule, waiting = state.queued.length;
+  $("later").textContent = sel.length ? "Send at " + s.send_time : waiting ? "Cancel " + waiting + " waiting" : "Send later";
+  $("later").disabled = sel.length ? sel.length > batch : !waiting;
+  const parts = [];
+  if (s.find_on) parts.push("finds and writes at " + s.find_time);
+  if (s.send_on) parts.push("sends " + (s.send_what === "all" ? "all ready ones" : waiting + " waiting") + " at " + s.send_time);
+  const auto = (parts.length ? "Automatic: " + parts.join(", ") + (s.weekdays ? ", Monday to Friday." : ", every day.") : "Automatic runs are off.") + (state.note ? " " + state.note : "");
+  if ($("auto").dataset.text !== auto) {  // rebuilt only on change, so the button keeps keyboard focus
+    const change = el("button", "Change times"); change.type = "button"; change.onclick = () => $("openSettings").onclick();
+    $("auto").dataset.text = auto; $("auto").replaceChildren(auto, change);
+  }
+  overview();
+  const ready = state.leads.filter(sendable);
+  ["s1", "s2", "s3"].forEach(id => $(id).className = "");
+  $(busy ? (state.run.kind === "find" ? "s1" : "s3") : sel.length ? "s3" : ready.length ? "s2" : "s1").className = "on";
+}
+
+function live() {
+  const r = state.run;
+  $("live").hidden = !r.started;
+  $("live").classList.toggle("running", r.running);
+  $("stop").hidden = !r.running;
+  const folded = !r.running && !unfolded;
+  $("live").classList.toggle("folded", folded);
+  $("fold").hidden = r.running; $("fold").textContent = folded ? "Show details" : "Hide details";
+  $("go").disabled = r.running;
+  $("error").hidden = !r.error; $("error").textContent = r.error;
+  if (!r.started) return;
+  const doing = { find: "Search", send: "Sending", practice: "Practice run" }[r.kind] || "Last run";
+  const last = r.steps.length ? r.steps[r.steps.length - 1].text : "";
+  const wait = r.running && r.next_at ? Math.max(0, r.next_at - Math.floor(Date.now() / 1000)) : 0;
+  const sent = (r.results || []).filter(x => x.state === "SENT").length;
+  $("now").textContent = wait ? "Next one goes in " + Math.floor(wait / 60) + ":" + String(wait % 60).padStart(2, "0") : r.running ? (last.length > 110 ? last.slice(0, 110) + "..." : last) : doing + " finished " + r.finished + (sent ? ", " + sent + " sent" : "");
+  if ($("steps").childElementCount !== r.steps.length) {
+    $("steps").replaceChildren(...r.steps.map(s => { const li = el("li"); li.append(el("time", s.time), el("span", s.text)); return li; }));
+    $("steps").scrollTop = $("steps").scrollHeight;
+  }
+  if (state.screen && state.screen !== shotN) { shotN = state.screen; $("shot").src = "/api/screen?n=" + shotN; }
+  $("shot").hidden = !state.screen; $("noshot").hidden = !!state.screen;
+  const results = r.results || [];
+  const words = { SENT: "Sent", PRACTICE: "Practice done, not sent", FAILED: "Not sent", SKIPPED: "Skipped", UNCONFIRMED: "Not confirmed" };
+  $("results").hidden = !results.length || (folded && results.every(x => x.state === "SENT"));
+  $("results").replaceChildren(...results.map(x => el("li", x.name + ": " + words[x.state] + (x.note ? " (" + x.note + ")" : ""), x.state)));
+  $("report").hidden = !r.summary || r.running;
+  $("summary").textContent = r.summary.replace(/^RESULT\|.*$/gm, "").trim();
+}
+
+async function load() {
+  try { state = await (await fetch("/api/state")).json(); }
+  catch (e) { $("error").hidden = false; $("error").textContent = "Client Finder is not running. Open the Client Finder shortcut on your desktop, then reload."; return; }
+  live();
+  const key = JSON.stringify(state.leads);
+  const seen = key + state.queued.join() + state.schedule.send_time;
+  if (seen !== shownKey) { shownKey = seen; render(); } else bar();
+}
+
+async function go(practice) {
+  if (await post("/api/send", { practice, items: selection() })) { if (!practice) picked.clear(); shownKey = ""; await load(); $("live").scrollIntoView(); }
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (await post("/api/run", { trade: $("trade").value, area: $("area").value, count: $("count").value })) { await load(); $("live").scrollIntoView(); }
+};
+$("fold").onclick = () => { unfolded = !unfolded; live(); };
+$("stop").onclick = () => post("/api/stop").then(load);
+// One click picks as many of one kind as you may send right now.
+function tick(channel) {
+  const list = pickable(channel);
+  picked.clear();
+  list.forEach(l => picked.add(l.name));
+  if (list.length) current = list[0].name;
+  render();
+}
+$("tickEmail").onclick = () => tick("email");
+$("tickFb").onclick = () => tick("facebook");
+$("untick").onclick = () => { picked.clear(); render(); };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; current = ""; render(); });
+$("practice").onclick = () => go(true);
+$("send").onclick = () => {
+  const sel = selection();
+  $("who").replaceChildren(...sel.map(s => el("li", s.name + (s.channel === "email" ? ", email to " + s.to : ", Facebook message"))));
+  const [low, high] = state.rules.gap_minutes;
+  $("timing").textContent = sel.length < 2 ? "" : "They go one at a time, " + low + " to " + high + " minutes apart, so this takes about " +
+    Math.round((sel.length - 1) * (low + high) / 2 + sel.length * 1.5) + " minutes. Keep this PC on and Chrome open.";
+  $("fbwarn").hidden = !sel.some(s => s.channel === "facebook");
+  $("confirm").showModal();
+};
+$("no").onclick = () => $("confirm").close();
+$("yes").onclick = () => { $("confirm").close(); go(false); };
+// Settings
+const NUMBERS = ["gap_low", "gap_high", "batch_limit", "daily_email_limit", "daily_facebook_limit"];
+const SUGGESTED = { gap_low: 3, gap_high: 7, batch_limit: 5, daily_email_limit: 10, daily_facebook_limit: 5 };
+const CHECKS = ["find_on", "send_on", "facebook_too", "weekdays"];
+function newYork(hhmm) {
+  if (!hhmm) return "";
+  const d = new Date(); d.setHours(...hhmm.split(":").map(Number), 0, 0);
+  return "That is " + d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " in New York.";
+}
+function advise() {
+  const v = id => Number($(id).value), out = [];
+  $("find_ny").textContent = newYork($("find_time").value);
+  $("send_ny").textContent = newYork($("send_time").value) + " Best for US owners: 9 to 11 in the morning there.";
+  $("fbrow").hidden = $("send_what").value !== "all";
+  if (v("gap_low") < 3) out.push("A wait under 3 minutes looks like a machine, so mail is more likely to land in spam.");
+  if (v("batch_limit") > 5) out.push("More than 5 at one time raises the spam risk.");
+  if (v("daily_email_limit") > 20) out.push("More than 20 cold emails a day from a normal Gmail can get the account limited or marked as spam.");
+  else if (v("daily_email_limit") > 10) out.push("Above 10 a day, go up slowly over a few weeks.");
+  if (v("daily_facebook_limit") > 5) out.push("Facebook forbids automated messages. More of them raises the chance of a restriction.");
+  if ($("send_what").value === "all") out.push("Messages will go without you reading them. A wrong finding would reach a real business.");
+  if ($("send_on").checked && $("find_on").checked && $("send_time").value <= $("find_time").value) out.push("Sending is not later than writing, so new messages will wait until the next day.");
+  $("advice").replaceChildren(...out.map(t => el("li", t, "warn")));
+}
+$("openSettings").onclick = () => {
+  const s = state.schedule, r = state.rules;
+  CHECKS.forEach(k => $(k).checked = s[k]);
+  ["find_time", "send_time", "send_what"].forEach(k => $(k).value = s[k]);
+  ["trade", "area", "count"].forEach(k => $("s_" + k).value = s[k]);
+  [$("gap_low").value, $("gap_high").value] = r.gap_minutes;
+  NUMBERS.slice(2).forEach(k => $(k).value = r[k]);
+  advise(); $("settings").showModal();
+};
+$("settings").oninput = advise;
+$("suggest").onclick = () => { NUMBERS.forEach(k => $(k).value = SUGGESTED[k]); advise(); };
+const boxes = () => [...document.querySelectorAll("#business input, #business textarea")];
+$("openBusiness").onclick = () => { boxes().forEach(i => i.value = state.business[i.dataset.key] || ""); $("business").showModal(); };
+$("cancelBusiness").onclick = () => $("business").close();
+$("saveBusiness").onclick = async () => {
+  const data = Object.fromEntries(boxes().map(i => [i.dataset.key, i.value]));
+  if (await post("/api/business", data)) {
+    $("business").close(); document.body.append($("toast")); toast("Saved. Unsent messages were written again.");
+    Object.keys(edits).forEach(k => delete edits[k]); picked.clear(); shownKey = ""; load();
+  }
+};
+$("cancelSettings").onclick = () => $("settings").close();
+$("saveSettings").onclick = async () => {
+  const data = {};
+  CHECKS.forEach(k => data[k] = $(k).checked);
+  ["find_time", "send_time", "send_what", ...NUMBERS].forEach(k => data[k] = $(k).value);
+  ["trade", "area", "count"].forEach(k => data[k] = $("s_" + k).value);
+  if (await post("/api/settings", data)) { $("settings").close(); document.body.append($("toast")); toast("Settings saved"); load(); }
+};
+$("later").onclick = async () => {
+  const sel = selection();
+  if (sel.length && !state.schedule.send_on) { $("openSettings").onclick(); return toast("First turn on \"Send by itself every day\" and choose the time."); }
+  if (sel.length && state.schedule.send_what === "all") return toast("The timed send is set to send all ready ones, so ticking is not needed. Change it in Settings to choose them yourself.");
+  if (await post("/api/queue", { items: sel })) { picked.clear(); shownKey = ""; load(); }
+};
+// Overview and side menu
+let view = "overview";
+const avatar = name => {
+  const words = name.replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/);
+  return el("span", (words[0][0] + (words[1] ? words[1][0] : "")).toUpperCase(), "avatar" + (name.length % 2 ? " warm" : ""));
+};
+function show(next, nextTab) {
+  view = next === "sent" ? "customers" : next;
+  if (next !== "overview") { tab = nextTab || (next === "sent" ? "sent" : "ready"); current = ""; }
+  document.querySelector(".panel").scrollTop = 0;
+  $("overview").hidden = view !== "overview"; $("customers").hidden = view !== "customers";
+  if (state) render();
+}
+function overview() {
+  const key = view === "customers" ? (tab === "sent" ? "sent" : "customers") : "overview";
+  document.querySelectorAll(".rail [data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === key));
+  $("openGmail").href = gmail("");
+  $("title").textContent = { overview: "Overview", customers: "Customers", sent: "Sent" }[key];
+  $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const ready = state.leads.filter(sendable), sent = state.leads.filter(l => group(l) === "sent");
+  $("n-ready").textContent = ready.length;
+  $("n-sent").textContent = sent.length;
+  $("n-follow").textContent = sent.filter(l => l.follow_up && l.follow_up <= state.today).length;
+  $("n-wait").textContent = state.queued.length;
+  $("n-aside").textContent = state.leads.filter(l => group(l) === "aside").length;
+  $("n-today").textContent = ["email", "facebook"].reduce((n, c) => n + Math.max(0, state.rules["daily_" + c + "_limit"] - state.left[c]), 0);
+  const drawn = JSON.stringify([state.today, state.leads]);
+  if ($("chart").dataset.drawn === drawn) return;  // rebuilt only on change, so focus stays put
+  $("chart").dataset.drawn = drawn;
+  const days = [...Array(7)].map((_, i) => { const d = new Date(state.today + "T12:00"); d.setDate(d.getDate() - 6 + i); return d; });
+  const counts = days.map(d => { const iso = d.toLocaleDateString("en-CA"); return sent.filter(l => l.status.includes(iso)).length; });
+  const most = Math.max(1, ...counts);
+  $("chart").replaceChildren(...days.map((d, i) => {
+    const col = el("div"), bar = el("i"), fill = el("b");
+    fill.style.height = 100 * counts[i] / most + "%"; bar.append(fill);
+    col.append(el("span", String(counts[i])), bar, d.toLocaleDateString("en-GB", { weekday: "short" }));
+    return col;
+  }));
+  $("best").replaceChildren(...ready.slice(0, 4).map(l => {
+    const b = el("button", "", "person"), words = el("span");
+    b.type = "button";
+    words.append(el("strong", l.name), el("small", (l.email ? "Email" : "Facebook") + ", " + (l.problems.length ? l.problems.length + " to fix" : "no website")));
+    b.append(avatar(l.name), words);
+    if (l.score) b.append(el("em", l.score));
+    b.onclick = () => { show("customers"); current = l.name; render(); };
+    return b;
+  }));
+  if (!ready.length) $("best").append(el("p", "Nothing waiting. Press Find new customers.", "empty"));
+}
+document.querySelectorAll(".rail [data-view]").forEach(b => b.onclick = () => show(b.dataset.view));
+$("review").onclick = () => show("customers");
+load();
+setInterval(load, 1000);
+</script>
+</body>
+</html>

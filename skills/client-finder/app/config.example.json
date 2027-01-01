@@ -1,0 +1,15 @@
+{
+  "sender_name": "Your Name",
+  "role": "a web developer",
+  "brand": "Your Business",
+  "site": "https://example.com",
+  "email": "you@gmail.com",
+  "postal_address": "",
+  "booking": "",
+  "intro": "I'm a web developer, and this work will help you get more visits and turn more of those visitors into customers.",
+  "daily_email_limit": 10,
+  "daily_facebook_limit": 5,
+  "batch_limit": 5,
+  "gap_minutes": [3, 7],
+  "chrome_device_id": ""
+}

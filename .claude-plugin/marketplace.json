@@ -1,0 +1,1 @@
+{ "name": "client-finder", "owner": { "name": "Rimon Babu" }, "plugins": [ { "name": "client-finder", "source": "./", "description": "Find businesses that are running ads, check their website, write the message, and send what you approve." } ] }
