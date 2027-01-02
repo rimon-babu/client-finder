@@ -487,7 +487,7 @@ function toast(text, bad) {
 }
 const day = d => d === state.today ? "today" : new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 // "emailed 2027-01-01 from x" reads as "Emailed today"
-const said = status => { const m = status.match(/^(emailed|messaged) (\d{4}-\d\d-\d\d)/); return m ? (m[1] === "emailed" ? "Emailed " : "Messaged on Facebook ") + day(m[2]) : status.charAt(0).toUpperCase() + status.slice(1); };
+const said = status => { const m = status.match(/^(emailed|messaged) (\d{4}-\d\d-\d\d)/); return m ? (m[1] === "emailed" ? "Emailed " : /on WhatsApp/.test(status) ? "Messaged on WhatsApp " : "Messaged on Facebook ") + day(m[2]) : status.charAt(0).toUpperCase() + status.slice(1); };
 const post = async (path, data) => {
   const res = await fetch(path, { method: "POST", headers: { "X-Token": TOKEN }, body: JSON.stringify(data || {}) });
   if (!res.ok) toast((await res.json()).error || "That did not work.", true);
@@ -694,7 +694,7 @@ function live() {
   if (state.screen && state.screen !== shotN) { shotN = state.screen; $("shot").src = "/api/screen?n=" + shotN; }
   $("shot").hidden = !state.screen; $("noshot").hidden = !!state.screen;
   const results = r.results || [];
-  const words = { SENT: "Sent", PRACTICE: "Practice done, not sent", FAILED: "Not sent", SKIPPED: "Skipped", UNCONFIRMED: "Not confirmed" };
+  const words = { BLOCKED: "Blocked by a warning", SENT: "Sent", PRACTICE: "Practice done, not sent", FAILED: "Not sent", SKIPPED: "Skipped", UNCONFIRMED: "Not confirmed" };
   $("results").hidden = !results.length || (folded && results.every(x => x.state === "SENT"));
   $("results").replaceChildren(...results.map(x => el("li", x.name + ": " + words[x.state] + (x.note ? " (" + x.note + ")" : ""), x.state)));
   $("report").hidden = !r.summary || r.running;

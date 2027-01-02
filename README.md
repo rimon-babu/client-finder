@@ -31,6 +31,8 @@ Then say: **set up client finder**. Claude checks your computer, asks for your d
 3. **Customers:** read each message, edit it, tick the ones you approve. Try **Practice** first.
 4. **Send now**, or **Send at** a time you set. Replies: open Gmail, WhatsApp or Messenger from the side menu.
 
+If a business shows WhatsApp on its Facebook page, the short message goes there first (stay signed in to web.whatsapp.com). A message that fails is left unsent and the next one is tried; a captcha or security warning ends that channel for the batch.
+
 Timed runs work only while the PC is on, awake and the app is running.
 
 ## Before you send
